@@ -68,13 +68,13 @@ fn load_build_env_contents(app: &str) -> Result<HashMap<String, String>> {
       if mode & 0o077 != 0 {
         eprintln!(
           "warning: {} is group/world-readable (mode {:o}); consider chmod 600",
-          &build_env_path.display(),
+          build_env_path.display(),
           mode
         );
       }
     }
     load_env_file_contents(&build_env_path)
-      .with_context(|| format!("Failed to read {}", &build_env_path.display()))
+      .with_context(|| format!("Failed to read {}", build_env_path.display()))
   } else {
     Ok(HashMap::new())
   }

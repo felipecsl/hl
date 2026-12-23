@@ -73,7 +73,7 @@ pub async fn execute(opts: InitArgs) -> Result<()> {
 
   init_bare_repo(&git_root, &opts.app, &home).await?;
 
-  ok(&format!("created git repository at {}", &git_dir));
+  ok(&format!("created git repository at {}", git_dir));
 
   let git_uri = repo_remote_uri(&git_dir);
   log(&format!(
