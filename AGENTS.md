@@ -11,7 +11,7 @@
 ### Deploy Pipeline (triggered by git post-receive hook)
 
 1. **Export** commit via `git archive` to ephemeral temp directory (`src/git.rs`)
-2. **Build** using Docker Buildx from exported context, push with tags: `:sha`, `:branch-sha`, `:latest` (`src/docker.rs`)
+2. **Build** with Buildx `--load` and push `:sha`, `:branch-sha`, `:latest` via the host Docker daemon. Multi-platform builds use Buildx `--push` (`src/docker.rs`).
 3. **Migrate** by running one-off container with new image tag (`src/docker.rs::run_migrations`)
 4. **Retag** `:latest` → new SHA via pull/tag/push sequence (`src/docker.rs::retag_latest`)
 5. **Restart** via systemd which invokes `docker compose up -d` (`src/systemd.rs`)

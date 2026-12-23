@@ -52,7 +52,10 @@ pub async fn build_and_push(opts: BuildPushOptions) -> Result<()> {
     }
   }
 
-  let mut args: Vec<OsString> = vec!["buildx".into(), "build".into(), "--push".into()];
+  // A classic Docker image store cannot load a multi-platform manifest.
+  let multi_platform = opts.platforms.as_deref().is_some_and(|p| p.contains(','));
+  let output = if multi_platform { "--push" } else { "--load" };
+  let mut args: Vec<OsString> = vec!["buildx".into(), "build".into(), output.into()];
 
   args.push("--build-arg".into());
   args.push(format!("GIT_SHA={}", opts.git_sha).into());
@@ -114,6 +117,19 @@ pub async fn build_and_push(opts: BuildPushOptions) -> Result<()> {
   }
 
   debug("docker build completed successfully");
+  if !multi_platform {
+    for tag in &opts.tags {
+      push_image(tag).await?;
+    }
+  }
+  Ok(())
+}
+
+async fn push_image(tag: &str) -> Result<()> {
+  let status = Command::new("docker").args(["push", tag]).status().await?;
+  if !status.success() {
+    anyhow::bail!("docker push {tag} failed with status: {status}");
+  }
   Ok(())
 }
 
@@ -145,20 +161,7 @@ pub async fn retag_latest(image: &str, from_tag: &str) -> Result<()> {
     anyhow::bail!("docker tag failed");
   }
 
-  // Push latest
-  let status = Command::new("docker")
-    .args(["push", &latest])
-    .stdin(Stdio::inherit())
-    .stdout(Stdio::inherit())
-    .stderr(Stdio::inherit())
-    .status()
-    .await?;
-
-  if !status.success() {
-    anyhow::bail!("docker push failed");
-  }
-
-  Ok(())
+  push_image(&latest).await
 }
 
 pub async fn restart_compose(

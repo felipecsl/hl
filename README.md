@@ -191,7 +191,7 @@ domain: recipes.example.com
 servicePort: 8080
 resolver: myresolver # Traefik ACME resolver name
 network: traefik_proxy # Docker network shared with Traefik
-platforms: linux/amd64 # Buildx platforms
+platforms: linux/amd64 # Single platform pushes from the host; comma-separated platforms require registry access from BuildKit.
 
 health:
   url: http://recipes:8080/healthz
@@ -388,7 +388,7 @@ Laptop                                     Server
 git push  ───────────────────────────────▶  bare repo: <app>.git
                                            post-receive → HL_APP=<app> hl deploy --sha --branch
                                            ├─ export commit (git archive) → ephemeral dir
-                                           ├─ docker buildx build --push (:<sha>, :<branch>-<sha>, :latest)
+                                           ├─ docker buildx build --load, then docker push per tag (:<sha>, :<branch>-<sha>, :latest)
                                            ├─ run migrations (docker run ... :<sha>)
                                            ├─ retag :latest → :<sha> + push
                                            ├─ systemctl restart app-<app>.service
